@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeachBack — find the gaps in what you think you know</title>
+<meta name="description" content="Paste your notes, teach the topic back in your own words, and TeachBack shows which key concepts you skipped, where your wording is vague, and what to ask yourself next.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">↩</span> TeachBack</div>
+  <p class="topbar-note">Feynman technique, with receipts · runs in your browser</p>
+  <button id="settingsBtn" class="ghost-btn" type="button">AI settings</button>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>You don't know it<br>until you can <em>teach</em> it.</h1>
+    <p class="lede">Paste your course notes. Then explain the topic out loud, in your own words, as if teaching a friend. TeachBack compares the two and shows exactly which key concepts you skipped, where you hand-waved, and the questions that will expose what is still fuzzy.</p>
+    <div class="sample-row" role="group" aria-label="Load a sample">
+      <span>Try a sample:</span>
+      <button type="button" class="chip-btn" data-sample="photosynthesis">Photosynthesis</button>
+      <button type="button" class="chip-btn" data-sample="limits">Limits &amp; continuity</button>
+      <button type="button" class="chip-btn" data-sample="supply">Supply &amp; demand</button>
+    </div>
+  </section>
+
+  <section class="workspace" aria-label="TeachBack workspace">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="step">1</span>
+        <div><h2>Your source notes</h2><p>The ground truth: lecture notes, a textbook section, revision notes.</p></div>
+      </div>
+      <textarea id="notes" rows="14" placeholder="Paste your notes here… Definitions like “Chlorophyll is …” help TeachBack find the concepts that matter."></textarea>
+      <div class="panel-foot"><span id="notesCount">0 words</span><label class="file-label">Upload .txt/.md <input id="notesFile" type="file" accept=".txt,.md,text/plain" hidden></label></div>
+    </div>
+
+    <div class="panel panel-teach">
+      <div class="panel-head">
+        <span class="step step-coral">2</span>
+        <div><h2>Teach it back</h2><p>No peeking. Explain it like your friend has never seen this topic.</p></div>
+      </div>
+      <textarea id="explanation" rows="14" placeholder="Okay so basically… (write it the way you would actually say it — gaps and all. That is the point.)"></textarea>
+      <div class="panel-foot"><span id="expCount">0 words</span><span class="hint">60+ words gives a fair reading</span></div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button id="analyzeBtn" class="primary-btn" type="button">Find my gaps →</button>
+    <button id="aiBtn" class="secondary-btn" type="button" disabled>Ask AI to grade my explanation</button>
+    <span id="status" class="status" role="status"></span>
+  </div>
+
+  <section id="report" class="report" hidden aria-live="polite">
+    <div class="report-head">
+      <div class="score-ring" id="scoreRing"><span id="scoreNum">0</span><small>/ 100</small></div>
+      <div>
+        <h2 id="verdict"></h2>
+        <p id="reportMeta"></p>
+        <div class="report-actions">
+          <button id="copyBtn" class="ghost-btn" type="button">Copy study report</button>
+          <button id="downloadBtn" class="ghost-btn" type="button">Download .md</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="report-grid">
+      <article class="card" id="coverageCard">
+        <h3>Concept coverage</h3>
+        <p class="card-sub">Key concepts TeachBack found in your notes, checked against your explanation.</p>
+        <h4 class="mini covered-h">✓ You covered</h4>
+        <div id="coveredChips" class="chips"></div>
+        <h4 class="mini missing-h">✕ You skipped — this is your study list</h4>
+        <div id="missingChips" class="chips"></div>
+      </article>
+
+      <article class="card" id="flagsCard">
+        <h3>Hand-waving &amp; possible misconceptions</h3>
+        <p class="card-sub">Vague words, absolute claims, and negations near key concepts — the places students fool themselves.</p>
+        <ul id="flagsList" class="flags"></ul>
+        <p id="noFlags" class="empty-note" hidden>No red flags. Your wording was specific and careful.</p>
+      </article>
+
+      <article class="card card-wide" id="questionsCard">
+        <h3>Questions to answer before the exam</h3>
+        <p class="card-sub">Socratic prompts built from the concepts you skipped. Answer them out loud, then teach it again.</p>
+        <ol id="questionsList" class="questions"></ol>
+      </article>
+
+      <article class="card card-wide" id="scaffoldCard">
+        <h3>Rewrite scaffold</h3>
+        <p class="card-sub">Sentence starters for your next attempt. Fill every blank without looking at the notes.</p>
+        <ul id="scaffoldList" class="scaffold"></ul>
+      </article>
+
+      <article class="card card-wide ai-card" id="aiCard" hidden>
+        <h3>AI grading</h3>
+        <p class="card-sub" id="aiMeta"></p>
+        <div id="aiBody"></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="history" id="historySection" hidden>
+    <h2>Your attempts</h2>
+    <p class="card-sub">Saved only in this browser. Watch the score climb as the gaps close.</p>
+    <ul id="historyList"></ul>
+  </section>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <div class="how-grid">
+      <div><strong>Offline first.</strong><p>The gap analysis runs entirely in your browser: it extracts defined terms and repeated concepts from your notes, then checks your explanation for coverage, vagueness, absolute claims, and risky negations. Nothing you paste leaves your device.</p></div>
+      <div><strong>AI when you want it.</strong><p>“Ask AI to grade” sends your notes and explanation to the free Pollinations text API (no key), or to any OpenAI-compatible API with your own key. If the free tier is busy, TeachBack says so and the offline report still stands.</p></div>
+      <div><strong>Built for ForgeHacks.</strong><p>TeachBack was built during ForgeHacks December 2026 (AI + Education track). It is a new project: the teach-back comparison, misconception flags, Socratic question generator, and rewrite scaffold were all created during the event.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>TeachBack · ForgeHacks December 2026 · AI + Education · Vanilla HTML/CSS/JS, no server, no tracking.</p>
+</footer>
+
+<dialog id="settingsDialog">
+  <form method="dialog">
+    <h2>AI settings</h2>
+    <p>Default: Pollinations free text API, no key needed. Or bring your own OpenAI-compatible key — it stays in this browser's localStorage.</p>
+    <label>Base URL <input id="aiBase" type="url" placeholder="https://api.openai.com/v1"></label>
+    <label>Model <input id="aiModel" type="text" placeholder="gpt-4o-mini"></label>
+    <label>API key <input id="aiKey" type="password" autocomplete="off" placeholder="sk-… (optional)"></label>
+    <div class="dialog-actions">
+      <button id="settingsSave" class="primary-btn" value="save">Save</button>
+      <button class="ghost-btn" value="cancel">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
